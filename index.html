@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ACM Event Management</title>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: 40px 0;
+      color: white;
+      position: relative;
+    }
+
+    .header h1 {
+      font-size: 3.5rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      letter-spacing: -1px;
+    }
+
+    .header p {
+      font-size: 1.2rem;
+      opacity: 0.9;
+      font-weight: 300;
+    }
+
+    /* Floating particles animation */
+    .particles {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      top: 0;
+      left: 0;
+      z-index: -1;
+    }
+
+    .particle {
+      position: absolute;
+      background: rgba(255,255,255,0.1);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: float 6s infinite ease-in-out;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      50% { transform: translateY(-100px) rotate(180deg); opacity: 1; }
+    }
+
+    /* Card Styles */
+    .card {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 40px;
+      margin: 30px 0;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 30px 60px rgba(0,0,0,0.15);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.5s;
+    }
+
+    .card:hover::before {
+      left: 100%;
+    }
+
+    /* Form Styles */
+    .form-group {
+      margin-bottom: 25px;
+      position: relative;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 15px 20px;
+      border: 2px solid #e1e8f0;
+      border-radius: 12px;
+      font-size: 16px;
+      transition: all 0.3s ease;
+      background: #f8fafc;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: #4f46e5;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      transform: scale(1.02);
+    }
+
+    .form-label {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: white;
+      padding: 0 8px;
+      color: #6b7280;
+      font-size: 14px;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+
+    .form-input:focus + .form-label,
+    .form-input:not(:placeholder-shown) + .form-label {
+      top: 0;
+      font-size: 12px;
+      color: #4f46e5;
+      font-weight: 600;
+    }
+
+    /* Button Styles */
+    .btn {
+      background: linear-gradient(45deg, #4f46e5, #7c3aed);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      min-width: 140px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(79, 70, 229, 0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-danger {
+      background: linear-gradient(45deg, #ef4444, #dc2626);
+      padding: 8px 16px;
+      font-size: 12px;
+      min-width: auto;
+    }
+
+    .btn-danger:hover {
+      box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(45deg, #6b7280, #4b5563);
+    }
+
+    .btn-secondary:hover {
+      box-shadow: 0 10px 25px rgba(107, 114, 128, 0.4);
+    }
+
+    /* Section Headers */
+    .section-header {
+      text-align: center;
+      margin-bottom: 30px;
+      position: relative;
+    }
+
+    .section-header h2 {
+      font-size: 2.5rem;
+      color: #1e293b;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .section-header::after {
+      content: '';
+      width: 80px;
+      height: 4px;
+      background: linear-gradient(45deg, #4f46e5, #7c3aed);
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 2px;
+    }
+
+    /* Admin Panel Specific */
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      margin-top: 40px;
+    }
+
+    @media (max-width: 768px) {
+      .admin-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .event-list {
+      background: #f8fafc;
+      border-radius: 15px;
+      padding: 20px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .event-item {
+      background: white;
+      padding: 15px 20px;
+      margin: 10px 0;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      transition: all 0.3s ease;
+    }
+
+    .event-item:hover {
+      transform: translateX(5px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .event-name {
+      font-weight: 600;
+      color: #1e293b;
+      flex: 1;
+    }
+
+    /* Animations */
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      animation: slideIn 0.6s ease-out;
+    }
+
+    .card:nth-child(even) {
+      animation-delay: 0.1s;
+    }
+
+    .card:nth-child(odd) {
+      animation-delay: 0.2s;
+    }
+
+    /* Loading Animation */
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Success/Error Messages */
+    .message {
+      padding: 15px 20px;
+      margin: 20px 0;
+      border-radius: 12px;
+      font-weight: 500;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.3s ease;
+    }
+
+    .message.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .message.success {
+      background: linear-gradient(45deg, #10b981, #059669);
+      color: white;
+    }
+
+    .message.error {
+      background: linear-gradient(45deg, #ef4444, #dc2626);
+      color: white;
+    }
+
+    /* Icon styles */
+    .icon {
+      margin-right: 8px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header h1 {
+        font-size: 2.5rem;
+      }
+      
+      .card {
+        padding: 30px 20px;
+        margin: 20px 0;
+      }
+      
+      .section-header h2 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="particles" id="particles"></div>
+
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1><i class="fas fa-code icon"></i>ACM Events</h1>
+      <p>Manage your events with style and efficiency</p>
+    </div>
+
+    <!-- Admin Login Form -->
+    <div id="admin-login" class="card">
+      <div class="section-header">
+        <h2><i class="fas fa-lock icon"></i>Admin Access</h2>
+      </div>
+      
+      <div class="form-group">
+        <input type="email" id="admin-email" class="form-input" placeholder=" ">
+        <label class="form-label">Email Address</label>
+      </div>
+      
+      <div class="form-group">
+        <input type="password" id="admin-password" class="form-input" placeholder=" ">
+        <label class="form-label">Password</label>
+      </div>
+      
+      <button class="btn" onclick="login()" id="login-btn">
+        <i class="fas fa-sign-in-alt icon"></i>Login
+      </button>
+      
+      <div id="login-message" class="message"></div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="admin-panel" style="display:none;">
+      <!-- Logout Section -->
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2><i class="fas fa-tachometer-alt icon"></i>Admin Dashboard</h2>
+          <button class="btn btn-secondary" onclick="logout()">
+            <i class="fas fa-sign-out-alt icon"></i>Logout
+          </button>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <!-- Add Event Section -->
+        <div class="card">
+          <div class="section-header">
+            <h2><i class="fas fa-plus-circle icon"></i>Add Event</h2>
+          </div>
+          
+          <div class="form-group">
+            <input type="text" id="event-title" class="form-input" placeholder=" ">
+            <label class="form-label">Event Title</label>
+          </div>
+          
+          <div class="form-group">
+            <input type="text" id="event-desc" class="form-input" placeholder=" ">
+            <label class="form-label">Event Description</label>
+          </div>
+          
+          <div class="form-group">
+            <input type="text" id="event-date" class="form-input" placeholder=" ">
+            <label class="form-label">Event Date (e.g. 15 Sept 2025)</label>
+          </div>
+          
+          <div class="form-group">
+            <input type="text" id="event-time" class="form-input" placeholder=" ">
+            <label class="form-label">Event Time (e.g. 10:00 AM)</label>
+          </div>
+          
+          <div class="form-group">
+            <input type="text" id="event-venue" class="form-input" placeholder=" ">
+            <label class="form-label">Venue (e.g. Seminar Hall)</label>
+          </div>
+          
+          <div class="form-group">
+            <input type="text" id="event-image" class="form-input" placeholder=" ">
+            <label class="form-label">Image URL</label>
+          </div>
+          
+          <button class="btn" onclick="addEvent()" id="add-btn">
+            <i class="fas fa-calendar-plus icon"></i>Add Event
+          </button>
+          
+          <div id="add-message" class="message"></div>
+        </div>
+
+        <!-- Delete Event Section -->
+        <div class="card">
+          <div class="section-header">
+            <h2><i class="fas fa-trash-alt icon"></i>Manage Events</h2>
+          </div>
+          
+          <div class="event-list">
+            <ul id="admin-event-list"></ul>
+          </div>
+          
+          <div id="delete-message" class="message"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Firebase config
+    var firebaseConfig = {
+      apiKey: "AIzaSyDWqiOubarIl64i2qeoJsh3-3WZKDt9BLc",
+  authDomain: "final-acm-30af1.firebaseapp.com",
+  projectId: "final-acm-30af1",
+  storageBucket: "final-acm-30af1.firebasestorage.app",
+  messagingSenderId: "644266603050",
+  appId: "1:644266603050:web:084fce9d5ba53e71120953",
+  measurementId: "G-D9J6XYF8ME"
+    };
+    firebase.initializeApp(firebaseConfig);
+    var db = firebase.firestore();
+
+    // Create floating particles
+    function createParticles() {
+      const particlesContainer = document.getElementById('particles');
+      for (let i = 0; i < 20; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.width = particle.style.height = Math.random() * 20 + 10 + 'px';
+        particle.style.animationDelay = Math.random() * 6 + 's';
+        particle.style.animationDuration = (Math.random() * 3 + 3) + 's';
+        particlesContainer.appendChild(particle);
+      }
+    }
+
+    // Show message function
+    function showMessage(elementId, message, type = 'success') {
+      const messageEl = document.getElementById(elementId);
+      messageEl.textContent = message;
+      messageEl.className = message ${type} show;
+      setTimeout(() => {
+        messageEl.className = 'message';
+      }, 3000);
+    }
+
+    // Loading state for buttons
+    function setButtonLoading(buttonId, isLoading) {
+      const btn = document.getElementById(buttonId);
+      if (isLoading) {
+        btn.innerHTML = '<div class="loading"></div>';
+        btn.disabled = true;
+      } else {
+        btn.disabled = false;
+        // Reset button text based on ID
+        if (buttonId === 'login-btn') {
+          btn.innerHTML = '<i class="fas fa-sign-in-alt icon"></i>Login';
+        } else if (buttonId === 'add-btn') {
+          btn.innerHTML = '<i class="fas fa-calendar-plus icon"></i>Add Event';
+        }
+      }
+    }
+
+    function login() {
+      const email = document.getElementById("admin-email").value;
+      const password = document.getElementById("admin-password").value;
+      
+      if (!email || !password) {
+        showMessage('login-message', 'Please fill in all fields', 'error');
+        return;
+      }
+
+      setButtonLoading('login-btn', true);
+      
+      firebase.auth().signInWithEmailAndPassword(email, password)
+        .then(() => {
+          showMessage('login-message', 'Successfully logged in!', 'success');
+        })
+        .catch((error) => {
+          showMessage('login-message', 'Error: ' + error.message, 'error');
+        })
+        .finally(() => {
+          setButtonLoading('login-btn', false);
+        });
+    }
+
+    function logout() {
+      firebase.auth().signOut().then(() => {
+        showMessage('login-message', 'Successfully logged out!', 'success');
+      });
+    }
+
+    firebase.auth().onAuthStateChanged(function(user) {
+      if (user) {
+        document.getElementById("admin-panel").style.display = "block";
+        document.getElementById("admin-login").style.display = "none";
+        listAdminEvents();
+      } else {
+        document.getElementById("admin-panel").style.display = "none";
+        document.getElementById("admin-login").style.display = "block";
+      }
+    });
+
+    function addEvent() {
+      const title = document.getElementById("event-title").value;
+      const desc = document.getElementById("event-desc").value;
+      const date = document.getElementById("event-date").value;
+      const time = document.getElementById("event-time").value;
+      const venue = document.getElementById("event-venue").value;
+      const image = document.getElementById("event-image").value;
+
+      if (!title || !desc || !date || !time || !venue) {
+        showMessage('add-message', 'Please fill in all required fields', 'error');
+        return;
+      }
+
+      setButtonLoading('add-btn', true);
+
+      db.collection("events").add({
+        title: title,
+        description: desc,
+        date: date,
+        time: time,
+        venue: venue,
+        image: image,
+        createdAt: new Date()
+      }).then(() => {
+        showMessage('add-message', 'Event added successfully!', 'success');
+        // Clear form
+        document.getElementById("event-title").value = '';
+        document.getElementById("event-desc").value = '';
+        document.getElementById("event-date").value = '';
+        document.getElementById("event-time").value = '';
+        document.getElementById("event-venue").value = '';
+        document.getElementById("event-image").value = '';
+        listAdminEvents();
+      }).catch((error) => {
+        showMessage('add-message', 'Error adding event: ' + error.message, 'error');
+      }).finally(() => {
+        setButtonLoading('add-btn', false);
+      });
+    }
+
+    function listAdminEvents() {
+      db.collection("events").orderBy("createdAt", "desc").get().then((querySnapshot) => {
+        let html = "";
+        if (querySnapshot.empty) {
+          html = '<div style="text-align: center; color: #6b7280; padding: 20px;">No events found</div>';
+        } else {
+          querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            html += `
+              <li class="event-item">
+                <div class="event-name">
+                  <strong>${data.title}</strong>
+                  <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">
+                    ${data.date} • ${data.time}
+                  </div>
+                </div>
+                <button class="btn btn-danger" onclick="deleteEvent('${doc.id}')">
+                  <i class="fas fa-trash icon"></i>Delete
+                </button>
+              </li>`;
+          });
+        }
+        document.getElementById("admin-event-list").innerHTML = html;
+      });
+    }
+
+    function deleteEvent(id) {
+      if (!confirm('Are you sure you want to delete this event?')) {
+        return;
+      }
+
+      db.collection("events").doc(id).delete().then(() => {
+        showMessage('delete-message', 'Event deleted successfully!', 'success');
+        listAdminEvents();
+      }).catch((error) => {
+        showMessage('delete-message', 'Error deleting event: ' + error.message, 'error');
+      });
+    }
+
+    // Initialize particles when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+      createParticles();
+    });
+
+    // Enter key support for login
+    document.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter' && document.getElementById('admin-login').style.display !== 'none') {
+        login();
+      }
+    });
+  </script>
+</body>
+</html>
